@@ -53,6 +53,7 @@ test.serial("versionInfoGenerator empty libraryInfos parameter", async (t) => {
 		"name": "myname",
 		"version": "1.33.7",
 		"scmRevision": "",
+		"framework": {"name": "", "version": ""},
 		"libraries": []
 	};
 	assertVersionInfoContent(t, oExpected, result);
@@ -74,6 +75,7 @@ test.serial("versionInfoGenerator simple library infos", async (t) => {
 		"name": "myname",
 		"version": "1.33.7",
 		"scmRevision": "",
+		"framework": {"name": "", "version": ""},
 		"libraries": [
 			{
 				"name": "my.lib",
@@ -123,6 +125,7 @@ test.serial("versionInfoGenerator manifest without libs", async (t) => {
 		"name": "myname",
 		"version": "1.33.7",
 		"scmRevision": "",
+		"framework": {"name": "", "version": ""},
 		"libraries": [
 			{
 				"name": "lib.a",
@@ -196,6 +199,7 @@ test.serial("versionInfoGenerator library infos with dependencies", async (t) =>
 		"name": "myname",
 		"version": "1.33.7",
 		"scmRevision": "",
+		"framework": {"name": "", "version": ""},
 		"libraries": [
 			{
 				"name": "lib.a",
@@ -258,6 +262,7 @@ test.serial("versionInfoGenerator library infos with dependencies; w/o minVersio
 		"name": "myname",
 		"version": "1.33.7",
 		"scmRevision": "",
+		"framework": {"name": "", "version": ""},
 		"libraries": [
 			{
 				"name": "lib.a",
@@ -338,6 +343,7 @@ test.serial("versionInfoGenerator library infos with embeds", async (t) => {
 		"name": "myname",
 		"version": "1.33.7",
 		"scmRevision": "",
+		"framework": {"name": "", "version": ""},
 		"libraries": [
 			{
 				"name": "lib.a",
@@ -415,6 +421,7 @@ test.serial("versionInfoGenerator library infos with no embeds", async (t) => {
 		"name": "myname",
 		"version": "1.33.7",
 		"scmRevision": "",
+		"framework": {"name": "", "version": ""},
 		"libraries": [
 			{
 				"name": "lib.a",
@@ -496,6 +503,7 @@ test.serial("versionInfoGenerator library infos with embeds and embeddedBy (hasO
 		"name": "myname",
 		"version": "1.33.7",
 		"scmRevision": "",
+		"framework": {"name": "", "version": ""},
 		"libraries": [
 			{
 				"name": "lib.a",
@@ -512,4 +520,41 @@ test.serial("versionInfoGenerator library infos with embeds and embeddedBy (hasO
 	assertVersionInfoContent(t, oExpected, result);
 	t.is(t.context.infoLogStub.callCount, 0);
 	t.is(t.context.warnLogStub.callCount, 0);
+});
+
+test.serial("versionInfoGenerator: framework option populated in output", async (t) => {
+	const {versionInfoGenerator} = t.context;
+	const versionInfos = await versionInfoGenerator({options: {
+		rootProjectName: "myname",
+		rootProjectVersion: "1.33.7",
+		framework: {name: "SAPUI5", version: "1.136.0"},
+		libraryInfos: []
+	}});
+
+	const result = await versionInfos[0].getString();
+	assertVersionInfoContent(t, {
+		"name": "myname",
+		"version": "1.33.7",
+		"scmRevision": "",
+		"framework": {"name": "SAPUI5", "version": "1.136.0"},
+		"libraries": []
+	}, result);
+});
+
+test.serial("versionInfoGenerator: framework option defaults to empty strings when omitted", async (t) => {
+	const {versionInfoGenerator} = t.context;
+	const versionInfos = await versionInfoGenerator({options: {
+		rootProjectName: "myname",
+		rootProjectVersion: "1.33.7",
+		libraryInfos: []
+	}});
+
+	const result = await versionInfos[0].getString();
+	assertVersionInfoContent(t, {
+		"name": "myname",
+		"version": "1.33.7",
+		"scmRevision": "",
+		"framework": {"name": "", "version": ""},
+		"libraries": []
+	}, result);
 });
