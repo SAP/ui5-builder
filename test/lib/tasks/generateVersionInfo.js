@@ -68,7 +68,8 @@ async function createOptions(t, options) {
 async function assertCreatedVersionInfo(t, oExpectedVersionInfo, oOptions) {
 	const {generateVersionInfo} = t.context;
 
-	await generateVersionInfo(oOptions);
+	const taskUtil = {getResolvedFrameworkInfo: () => ({name: "", version: ""})};
+	await generateVersionInfo("taskUtil" in oOptions ? oOptions : {...oOptions, taskUtil});
 
 	const resource = await oOptions.workspace.byPath("/resources/sap-ui-version.json");
 	if (!resource) {
@@ -155,6 +156,7 @@ test.serial("integration: Library without i18n bundle file", async (t) => {
 		"name": "myname",
 		"scmRevision": "",
 		"version": "1.33.7",
+		"framework": {"name": "", "version": ""},
 	}, oOptions);
 
 	t.is(t.context.verboseLogStub.callCount, 1);
@@ -298,6 +300,7 @@ test.serial("integration: sibling eager to lazy", async (t) => {
 		"name": "myname",
 		"scmRevision": "",
 		"version": "1.33.7",
+		"framework": {"name": "", "version": ""},
 		"libraries": [{
 			"name": "lib.a",
 			"scmRevision": "",
@@ -379,6 +382,7 @@ test.serial("integration: sibling lazy to eager", async (t) => {
 		"name": "myname",
 		"scmRevision": "",
 		"version": "1.33.7",
+		"framework": {"name": "", "version": ""},
 		"libraries": [{
 			"name": "lib.a",
 			"scmRevision": "",
@@ -459,6 +463,7 @@ test.serial("integration: children eager to lazy", async (t) => {
 		"name": "myname",
 		"scmRevision": "",
 		"version": "1.33.7",
+		"framework": {"name": "", "version": ""},
 		"libraries": [{
 			"name": "lib.a",
 			"scmRevision": "",
@@ -543,6 +548,7 @@ test.serial("integration: children lazy to eager", async (t) => {
 		"name": "myname",
 		"scmRevision": "",
 		"version": "1.33.7",
+		"framework": {"name": "", "version": ""},
 		"libraries": [{
 			"name": "lib.a",
 			"scmRevision": "",
@@ -642,6 +648,7 @@ test.serial("integration: Library with dependencies and subcomponent complex sce
 		"name": "myname",
 		"scmRevision": "",
 		"version": "1.33.7",
+		"framework": {"name": "", "version": ""},
 		"libraries": [{
 			"name": "lib.a",
 			"scmRevision": "",
@@ -787,6 +794,7 @@ test.serial("integration: Library with dependencies and subcomponent bigger scen
 		"name": "myname",
 		"scmRevision": "",
 		"version": "1.33.7",
+		"framework": {"name": "", "version": ""},
 		"libraries": [{
 			"name": "lib.a",
 			"scmRevision": "",
@@ -898,6 +906,7 @@ test.serial("integration: Library without dependencies and embeds and embeddedBy
 		"name": "myname",
 		"scmRevision": "",
 		"version": "1.33.7",
+		"framework": {"name": "", "version": ""},
 		"libraries": [{
 			"name": "lib.a",
 			"scmRevision": "",
@@ -940,6 +949,7 @@ test.serial("integration: Library without dependencies and embeddedBy undefined"
 		"name": "myname",
 		"scmRevision": "",
 		"version": "1.33.7",
+		"framework": {"name": "", "version": ""},
 		"libraries": [{
 			"name": "lib.a",
 			"scmRevision": "",
@@ -987,6 +997,7 @@ test.serial("integration: Library without dependencies and embeddedBy not a stri
 		"name": "myname",
 		"scmRevision": "",
 		"version": "1.33.7",
+		"framework": {"name": "", "version": ""},
 		"libraries": [{
 			"name": "lib.a",
 			"scmRevision": "",
@@ -1035,6 +1046,7 @@ test.serial("integration: Library without dependencies and embeddedBy empty stri
 		"name": "myname",
 		"scmRevision": "",
 		"version": "1.33.7",
+		"framework": {"name": "", "version": ""},
 		"libraries": [{
 			"name": "lib.a",
 			"scmRevision": "",
@@ -1083,6 +1095,7 @@ test.serial("integration: Library without dependencies and embeddedBy path not c
 		"name": "myname",
 		"scmRevision": "",
 		"version": "1.33.7",
+		"framework": {"name": "", "version": ""},
 		"libraries": [{
 			"name": "lib.a",
 			"scmRevision": "",
@@ -1127,6 +1140,7 @@ test.serial("integration: Library with manifest with invalid dependency", async 
 		"name": "myname",
 		"scmRevision": "",
 		"version": "1.33.7",
+		"framework": {"name": "", "version": ""},
 		"libraries": [{
 			"name": "lib.a",
 			"scmRevision": "",
@@ -1177,8 +1191,62 @@ test.serial("integration: Library of type 'module'", async (t) => {
 		"name": "myname",
 		"scmRevision": "",
 		"version": "1.33.7",
+		"framework": {"name": "", "version": ""},
 		"libraries": [],
 	}, oOptions);
 
 	t.is(infoLogStub.callCount, 0);
+});
+
+async function setUpSimpleLibrary(t) {
+	t.context.workspace = createWorkspace();
+	t.context.dependencies = createDependencies();
+	t.context.resources = [resourceFactory.createResource({
+		path: "/resources/test/lib/.library",
+		string: `
+			<?xml version="1.0" encoding="UTF-8" ?>
+			<library xmlns="http://www.sap.com/sap.ui.library.xsd" >
+				<name>test.lib</name>
+				<version>2.0.0</version>
+			</library>
+		`,
+		project: t.context.workspace._project
+	})];
+	return createOptions(t);
+}
+
+const expectedSimpleLibraryVersionInfo = (framework) => ({
+	"libraries": [{
+		"name": "test.lib3",
+		"scmRevision": "",
+		"version": "3.0.0"
+	}],
+	"name": "myname",
+	"scmRevision": "",
+	"version": "1.33.7",
+	framework,
+});
+
+test.serial("framework info from taskUtil is written to sap-ui-version.json", async (t) => {
+	const oOptions = await setUpSimpleLibrary(t);
+	const getResolvedFrameworkInfo = sinon.stub().returns({name: "SAPUI5", version: "1.136.0"});
+	oOptions.taskUtil = {getResolvedFrameworkInfo};
+
+	await assertCreatedVersionInfo(t,
+		expectedSimpleLibraryVersionInfo({name: "SAPUI5", version: "1.136.0"}), oOptions);
+	t.is(getResolvedFrameworkInfo.callCount, 1, "getResolvedFrameworkInfo called once");
+});
+
+test.serial("framework info falls back to empty strings without taskUtil", async (t) => {
+	const oOptions = await setUpSimpleLibrary(t);
+	oOptions.taskUtil = undefined;
+
+	await assertCreatedVersionInfo(t, expectedSimpleLibraryVersionInfo({name: "", version: ""}), oOptions);
+});
+
+test.serial("framework info falls back to empty strings when taskUtil lacks getResolvedFrameworkInfo", async (t) => {
+	const oOptions = await setUpSimpleLibrary(t);
+	oOptions.taskUtil = {};
+
+	await assertCreatedVersionInfo(t, expectedSimpleLibraryVersionInfo({name: "", version: ""}), oOptions);
 });
